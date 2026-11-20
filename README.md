@@ -74,6 +74,8 @@ src/acquisition_main.py   programme d'acquisition autonome (sans Qt)
 src/protocole.py          trames échangées par le tube (pickle + longueur)
 src/gui.py                interface PySide6
 src/main.py               point d'entrée de l'interface
+src/icone.ico, icone.png  icône de l'exe (Bureau) et de la fenêtre / barre des tâches
+src/ressources.py         chemin des ressources (sources ou exe compilé)
 tests/                    tests pytest ; faux nidaqmx (fake_nidaqmx.py)
 build_exe.bat             Windows : installation, lancement, compilation, tests (menu)
 lancer_mac.command        simulation et tests sur Mac

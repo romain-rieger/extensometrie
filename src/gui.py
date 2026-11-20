@@ -25,6 +25,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 import acquisition
 import bancs
 import protocole
+import ressources
 from mesure import Mesures, fmt
 
 APP = "Extensométrie"
@@ -182,6 +183,7 @@ class Fenetre(QtWidgets.QWidget):
         super().__init__()
         self.setObjectName("fond")
         self.setStyleSheet(STYLE)
+        self.setWindowIcon(QtGui.QIcon(ressources.chemin("icone.png")))
         self.lanceur = lanceur or LanceurProcessus()
         self.simulate = simulate
         self.clock = clock
@@ -228,9 +230,20 @@ class Fenetre(QtWidgets.QWidget):
         ligne.addWidget(_label("Banc :", "libelle"))
         self.combo = QtWidgets.QComboBox()
         self.combo.setFont(_font(FONT_UI))
-        # Vue Qt standard : sur Mac, la liste native ignore la feuille de style
-        # et la ligne survolée devenait blanc sur blanc.
-        self.combo.setView(QtWidgets.QListView())
+        # Sur Mac, le menu natif de la liste ignore la feuille de style (ligne
+        # survolée blanc sur blanc) : style Fusion et vue Qt standard imposés.
+        self._fusion = QtWidgets.QStyleFactory.create("Fusion")
+        self.combo.setStyle(self._fusion)
+        vue = QtWidgets.QListView()
+        vue.setStyle(self._fusion)
+        pal = vue.palette()
+        for groupe in (QtGui.QPalette.Active, QtGui.QPalette.Inactive):
+            pal.setColor(groupe, QtGui.QPalette.Highlight, QtGui.QColor(C_STRAIN))
+            pal.setColor(groupe, QtGui.QPalette.HighlightedText, QtGui.QColor("white"))
+            pal.setColor(groupe, QtGui.QPalette.Base, QtGui.QColor(C_CARD))
+            pal.setColor(groupe, QtGui.QPalette.Text, QtGui.QColor(C_TEXT))
+        vue.setPalette(pal)
+        self.combo.setView(vue)
         self.combo.addItem(PLACEHOLDER, None)
         for b in bancs.BANCS.values():
             self.combo.addItem(b.nom, b.cle)
@@ -480,6 +493,8 @@ def main(argv=None):
         except Exception:
             pass
     app = QtWidgets.QApplication(argv)
+    app.setStyle("Fusion")              # rendu identique sur Windows et Mac
+    app.setWindowIcon(QtGui.QIcon(ressources.chemin("icone.png")))   # barre des tâches / Dock
     w = Fenetre(simulate=simulate, banc=banc)
     w.show()
     return app.exec()

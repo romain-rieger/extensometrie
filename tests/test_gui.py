@@ -271,8 +271,16 @@ def test_liste_des_bancs_en_style_fusion(env):
     """Sur Mac, le menu natif de QComboBox ignore la feuille de style (ligne
     survolée blanc sur blanc, 20/11) : style Fusion imposé à la liste."""
     w, *_ = env
-    assert w.combo.style().metaObject().className() == "QFusionStyle"
-    assert w.combo.view().style().metaObject().className() == "QFusionStyle"
+    assert w._fusion.metaObject().className() == "QFusionStyle"
+    # avec feuille de style, Qt enveloppe le style (QStyleSheetStyle) : on
+    # vérifie que la liste ne garde pas le style par défaut de la plateforme
+    defaut = gui.QtWidgets.QApplication.style()
+    assert w.combo.style() is not defaut and w.combo.view().style() is not defaut
     pal = w.combo.view().palette()
     assert pal.color(gui.QtGui.QPalette.Highlight).name() == gui.C_STRAIN
     assert pal.color(gui.QtGui.QPalette.HighlightedText).name() == "#ffffff"
+
+
+def test_icone_de_la_fenetre(env):
+    w, *_ = env
+    assert not w.windowIcon().isNull()

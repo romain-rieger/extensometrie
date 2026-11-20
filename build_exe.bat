@@ -149,6 +149,7 @@ echo.
 echo [2/2] Interface, qui embarque le programme d'acquisition...
 "%VPY%" -m PyInstaller --noconfirm --clean --windowed %MODE% --name %APP% ^
   --paths "%BASE%src" --exclude-module nidaqmx ^
+  --icon "%BASE%src\icone.ico" --add-data "%BASE%src\icone.png:." ^
   --exclude-module tkinter --exclude-module matplotlib --exclude-module pytest --exclude-module pytestqt ^
   --add-data "%BASE%build\acq\%APP%_acquisition:%APP%_acquisition" ^
   --distpath "%BASE%dist" --workpath "%BASE%build" --specpath "%BASE%build" ^
