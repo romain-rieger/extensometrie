@@ -1,5 +1,6 @@
-# Environnements Python (recréés par build_exe.bat / lancer_mac.command)
-venv_extenso/
+# Environnements Python et outils (recréés par build_exe.bat / lancer_mac.command)
+.venv/
+outils/
 .venv_mac/
 __pycache__/
 *.pyc

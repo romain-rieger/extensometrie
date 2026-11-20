@@ -1,212 +1,196 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Extensometrie - outils
 
-rem ==================================================================
-rem  Extensometrie (bancs de flexion et de torsion) - compilation
-rem  Double-clic sur ce fichier, sur un PC Windows CONNECTE A INTERNET.
-rem  Premier lancement : creation de venv_extenso et installation des
-rem  dependances. Ensuite : menu.
-rem  L'exe produit (dist\Extensometrie.exe) se copie tel quel sur les
-rem  postes des bancs : Python inutile, driver NI-DAQmx requis.
+rem ======================= PROPRE A L'APPLICATION =========================
+set "APP=Extensometrie"
+set "APP_TITRE=Extensometrie - bancs de flexion et de torsion (TP MSStc2)"
+set "MODULES=nidaqmx, nitypes, numpy, PySide6, PyInstaller, pytest, pytestqt"
+set "A_COPIER="
+rem =========================================================================
+rem  Script unique, identique dans Instab et Extensometrie : seules les
+rem  4 lignes ci-dessus different.
 rem
-rem  Python accepte : 64 bits, de python.org. Sont refuses : Python du
-rem  Microsoft Store (isole du systeme : NI-DAQmx renvoie -200090),
-rem  Python 32 bits, Python conda/Spyder.
-rem ==================================================================
+rem  Double-clic, sur un PC Windows CONNECTE A INTERNET :
+rem   - 1er lancement : installe Python 3.12 et les bibliotheques DANS CE
+rem     DOSSIER (sous-dossiers outils\ et .venv\), rien ailleurs sur le PC ;
+rem   - ensuite : menu (lancer, compiler l'exe, tests).
+rem  L'exe produit dans dist\ se copie sur les postes des bancs : ni Python
+rem  ni internet necessaires sur ces postes, seulement le driver NI-DAQmx.
+rem =========================================================================
 
-set "VENV=venv_extenso"
-set "VPY=%VENV%\Scripts\python.exe"
-set "PYI_COMMON=--noconfirm --clean --specpath build --paths src --exclude-module tkinter --exclude-module matplotlib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module pytest --exclude-module pytestqt"
-set "PYI_ACQ=--onedir --console --name Extensometrie_acquisition --distpath build\acq --workpath build\acq_work --collect-submodules nidaqmx --copy-metadata nidaqmx --copy-metadata nitypes --exclude-module PySide6 --exclude-module shiboken6"
-rem --add-data : chemin ABSOLU (un chemin relatif est lu depuis le dossier build\)
-set "PYI_GUI=--exclude-module nidaqmx --add-data "%CD%\build\acq\Extensometrie_acquisition:Extensometrie_acquisition""
-set "CHK=import sys, struct; b = sys.base_prefix.lower(); sys.exit(struct.calcsize('P') != 8 or 'conda' in sys.version.lower() or 'windowsapps' in b)"
+set "BASE=%~dp0"
+set "VPY=%BASE%.venv\Scripts\python.exe"
+set "UV_INSTALL_DIR=%BASE%outils\uv"
+set "UV_PYTHON_INSTALL_DIR=%BASE%outils\python"
+set "UV_CACHE_DIR=%BASE%outils\cache"
+set "UV_NO_MODIFY_PATH=1"
+set "INSTALLER_NO_MODIFY_PATH=1"
+title %APP% - outils
 
-rem ---- Un venv existant construit sur un Python refuse est recree
-if not exist "%VPY%" goto create_venv
-"%VPY%" -c "%CHK%" >nul 2>nul
-if not errorlevel 1 goto deps_check
+if not exist "%VPY%" goto installer
+"%VPY%" -c "import %MODULES%" >nul 2>nul
+if errorlevel 1 goto installer
+goto menu
+
+rem ---- Installation de Python et des bibliotheques (dans ce dossier) -------
+:installer
 echo.
-echo L'environnement %VENV% existant repose sur un Python inadapte :
-"%VPY%" -c "import sys; print('   ', sys.base_prefix)"
-echo Suppression et recreation...
-rmdir /s /q "%VENV%"
+echo Installation de Python 3.12 et des bibliotheques dans ce dossier...
+call :trouver_uv
+if not defined UV (
+  echo [1/3] Telechargement de uv, gestionnaire Python...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex"
+  call :trouver_uv
+)
+if not defined UV goto installer_repli
+echo [2/3] Creation de l'environnement Python 3.12 dans .venv...
+"%UV%" venv --allow-existing --python 3.12 "%BASE%.venv"
+if errorlevel 1 goto installer_repli
+echo [3/3] Installation des bibliotheques...
+"%UV%" pip install --python "%VPY%" -r "%BASE%requirements.txt"
+if errorlevel 1 goto installer_repli
+goto installer_ok
 
-:create_venv
-call :find_python
-if errorlevel 1 goto end_error
-echo Creation de l'environnement %VENV% avec : %PYCMD%
-%PYCMD% -m venv "%VENV%"
-if errorlevel 1 goto venv_error
-goto deps_install
-
-:deps_check
-"%VPY%" -c "import nidaqmx, nitypes, numpy, PySide6, PyInstaller, pytest, pytestqt" >nul 2>nul
-if not errorlevel 1 goto menu
-
-:deps_install
+:installer_repli
 echo.
-echo Installation des dependances dans %VENV%...
+echo uv indisponible : essai avec le Python deja installe sur le PC (py -3)...
+py -3 -m venv "%BASE%.venv"
+if errorlevel 1 goto echec_install
 "%VPY%" -m pip install --upgrade pip
-"%VPY%" -m pip install -r requirements.txt
-if errorlevel 1 goto pip_error
+"%VPY%" -m pip install -r "%BASE%requirements.txt"
+if errorlevel 1 goto echec_install
 
-rem ==================================================================
+:installer_ok
+echo.
+echo Installation terminee.
+
+rem ---- Menu -----------------------------------------------------------------
 :menu
 echo.
 echo ==============================================================
-echo  Extensometrie  -  Python : %CD%\%VPY%
+echo  %APP_TITRE%
 echo ==============================================================
-echo   1 - Lancer l'application sans compiler (acquisition reelle)
-echo   2 - Lancer l'application en SIMULATION (sans materiel)
-echo   3 - Compiler l'exe de TEST       : console visible
-echo   4 - Compiler l'exe DEFINITIF     : sans console, fichier unique
-echo   5 - Compiler l'exe DEFINITIF     : en dossier, si l'antivirus bloque le 4
-echo   6 - Lancer les tests automatiques
-echo   7 - Reinstaller les dependances
+echo   1 - Lancer l'application sans compiler (version enseignant)
+echo   2 - Lancer l'application en SIMULATION, sans materiel
+echo   3 - Compiler l'exe : fichier unique  -  dist\%APP%.exe
+echo   4 - Compiler l'exe : en dossier      -  dist\%APP%\  si l'antivirus bloque le 3
+echo   5 - Lancer les tests automatiques
+echo   6 - Afficher les modules NI detectes sur ce PC
+echo   7 - Reinstaller Python et les bibliotheques
 echo   Q - Quitter
 echo.
 choice /c 1234567Q /n /m "Choix : "
-if errorlevel 8 goto end
-if errorlevel 7 goto deps_install
-if errorlevel 6 goto run_tests
-if errorlevel 5 goto build_dir
-if errorlevel 4 goto build_final
-if errorlevel 3 goto build_test
-if errorlevel 2 goto run_sim
-if errorlevel 1 goto run_app
+if errorlevel 8 goto fin
+if errorlevel 7 goto installer
+if errorlevel 6 goto modules_ni
+if errorlevel 5 goto tests
+if errorlevel 4 goto compiler_dossier
+if errorlevel 3 goto compiler_fichier
+if errorlevel 2 goto lancer_simulation
+if errorlevel 1 goto lancer
 goto menu
 
-:run_app
-"%VPY%" src\main.py
+:lancer
+"%VPY%" "%BASE%src\main.py"
 goto menu
 
-:run_sim
-"%VPY%" src\main.py --simulation
+:lancer_simulation
+"%VPY%" "%BASE%src\main.py" --simulation
 goto menu
 
-:run_tests
+:tests
 "%VPY%" -m pytest -q
 goto menu
 
-rem ---- Compilation ---------------------------------------------------
-rem Deux etapes, un seul fichier livre :
-rem  1. Extensometrie_acquisition (dossier, dans build\acq) : acquisition
-rem     NI-DAQmx, SANS Qt. Sur les postes du TP, Qt et nidaqmx dans le meme
-rem     processus font planter DAQmxCreateTask ; or, dans un exe PyInstaller,
-rem     le hook de PySide6 charge Qt dans tout processus issu de l'exe.
-rem  2. Extensometrie.exe : interface PySide6, SANS nidaqmx, qui embarque le
-rem     dossier de l'etape 1 et le lance a chaque choix de banc.
-rem --copy-metadata nidaqmx / nitypes : nidaqmx et nitypes lisent leur
-rem propre version via importlib.metadata a l'import ; sans ces options
-rem l'exe plante avec "PackageNotFoundError: No package metadata ...".
-rem Un seul exe pour les 4 bancs : le banc est choisi dans l'application.
-:build_test
-set "PYI_MODE=--onefile --console"
-set "PYI_NAME=Extensometrie_console"
-set "PYI_OUT=dist\Extensometrie_console.exe"
-goto build
+:modules_ni
+"%VPY%" -c "import nidaqmx.system as s; print([d.name + ' : ' + d.product_type for d in s.System.local().devices] or 'aucun module NI detecte')"
+goto menu
 
-:build_final
-set "PYI_MODE=--onefile --windowed"
-set "PYI_NAME=Extensometrie"
-set "PYI_OUT=dist\Extensometrie.exe"
-goto build
+rem ---- Compilation ------------------------------------------------------------
+rem  Deux etapes, un seul exe livre :
+rem   1. %APP%_acquisition (build\acq\) : acquisition NI-DAQmx, SANS Qt. Dans
+rem      un exe PyInstaller, le hook de PySide6 charge Qt dans tout processus
+rem      issu de l'exe ; or Qt et nidaqmx dans le meme processus font planter
+rem      DAQmxCreateTask sur les postes de TP.
+rem   2. %APP% : interface PySide6, sans nidaqmx, qui embarque l'etape 1.
+rem  --copy-metadata nidaqmx / nitypes : sans elles, nidaqmx ne se charge pas
+rem  dans l'exe ("No package metadata was found for nitypes").
+:compiler_fichier
+set "MODE=--onefile"
+set "SORTIE=dist\%APP%.exe"
+set "DEST=dist"
+goto compiler
 
-:build_dir
-set "PYI_MODE=--onedir --windowed"
-set "PYI_NAME=Extensometrie"
-set "PYI_OUT=dist\Extensometrie\Extensometrie.exe"
-goto build
+:compiler_dossier
+set "MODE=--onedir"
+set "SORTIE=dist\%APP%\%APP%.exe"
+set "DEST=dist\%APP%"
+goto compiler
 
-:build
+:compiler
 echo.
 echo Tests automatiques avant compilation...
 "%VPY%" -m pytest -q
-if errorlevel 1 goto tests_error
-if exist "%PYI_OUT%" del "%PYI_OUT%"
+if errorlevel 1 goto echec_tests
+if exist "%BASE%%SORTIE%" del "%BASE%%SORTIE%"
 echo.
-echo [1/2] Programme d'acquisition (sans Qt)...
-"%VPY%" -m PyInstaller %PYI_COMMON% %PYI_ACQ% src\acquisition_main.py
-if errorlevel 1 goto build_error
-if not exist "build\acq\Extensometrie_acquisition\Extensometrie_acquisition.exe" goto build_error
+echo [1/2] Programme d'acquisition, sans Qt...
+"%VPY%" -m PyInstaller --noconfirm --clean --console --onedir --name %APP%_acquisition ^
+  --paths "%BASE%src" --collect-submodules nidaqmx --collect-data nidaqmx ^
+  --copy-metadata nidaqmx --copy-metadata nitypes ^
+  --exclude-module PySide6 --exclude-module shiboken6 --exclude-module pyqtgraph ^
+  --exclude-module tkinter --exclude-module matplotlib --exclude-module pytest ^
+  --distpath "%BASE%build\acq" --workpath "%BASE%build\acq_work" --specpath "%BASE%build" ^
+  "%BASE%src\acquisition_main.py"
+if errorlevel 1 goto echec_compil
+if not exist "%BASE%build\acq\%APP%_acquisition\%APP%_acquisition.exe" goto echec_compil
 echo.
-echo [2/2] Interface (embarque le programme d'acquisition)...
-"%VPY%" -m PyInstaller %PYI_COMMON% %PYI_GUI% %PYI_MODE% --name %PYI_NAME% src\main.py
-if errorlevel 1 goto build_error
-if not exist "%PYI_OUT%" goto build_error
+echo [2/2] Interface, qui embarque le programme d'acquisition...
+"%VPY%" -m PyInstaller --noconfirm --clean --windowed %MODE% --name %APP% ^
+  --paths "%BASE%src" --exclude-module nidaqmx ^
+  --exclude-module tkinter --exclude-module matplotlib --exclude-module pytest --exclude-module pytestqt ^
+  --add-data "%BASE%build\acq\%APP%_acquisition:%APP%_acquisition" ^
+  --distpath "%BASE%dist" --workpath "%BASE%build" --specpath "%BASE%build" ^
+  "%BASE%src\main.py"
+if errorlevel 1 goto echec_compil
+if not exist "%BASE%%SORTIE%" goto echec_compil
+if defined A_COPIER copy /Y "%BASE%%A_COPIER%" "%BASE%%DEST%\" >nul
 echo.
 echo ==============================================================
-echo  OK : %CD%\%PYI_OUT%
-echo  Un seul exe pour les 4 bancs (flexion S/N 645726 / 645730,
-echo  torsion 1.x / 2.x) : le banc se choisit dans la liste.
-echo  Deploiement : copier ce fichier (ou le dossier pour l'option 5)
-echo  sur les postes des bancs. Python inutile, driver NI-DAQmx requis.
-echo  Le banc doit etre A VIDE apres le choix du banc (mise a zero).
+echo  OK : %BASE%%SORTIE%
+if defined A_COPIER echo  avec %A_COPIER% a cote, modifiable
+echo  A copier sur les postes des bancs ; driver NI-DAQmx requis,
+echo  Python inutile.
 echo ==============================================================
 goto menu
 
-:tests_error
+rem ---- Outils et erreurs --------------------------------------------------------
+:trouver_uv
+set "UV="
+if exist "%UV_INSTALL_DIR%\uv.exe" set "UV=%UV_INSTALL_DIR%\uv.exe"
+if exist "%UV_INSTALL_DIR%\bin\uv.exe" set "UV=%UV_INSTALL_DIR%\bin\uv.exe"
+exit /b 0
+
+:echec_tests
 echo.
 echo ECHEC des tests automatiques : compilation annulee.
 goto menu
 
-:build_error
+:echec_compil
 echo.
 echo ERREUR de compilation. Cause frequente : l'antivirus supprime l'exe
-echo des sa creation - FileNotFoundError sur le fichier tout juste ecrit.
-echo Remede : exclure ce dossier de l'antivirus, ou utiliser l'option 5.
+echo des sa creation. Remede : exclure ce dossier de l'antivirus, ou
+echo utiliser l'option 4.
 goto menu
 
-rem ---- Recherche d'un Python python.org 64 bits ------------------------
-:find_python
-set "PYCMD="
-for %%P in ("%LOCALAPPDATA%\Programs\Python\Python312\python.exe" "%ProgramFiles%\Python312\python.exe" "%LOCALAPPDATA%\Programs\Python\Python313\python.exe" "%ProgramFiles%\Python313\python.exe") do (
-    if not defined PYCMD if exist "%%~P" (
-        "%%~P" -c "%CHK%" >nul 2>nul && set "PYCMD="%%~P""
-    )
-)
-if defined PYCMD exit /b 0
-where py >nul 2>nul
-if errorlevel 1 goto find_python_path
-py -3.12 -c "%CHK%" >nul 2>nul
-if not errorlevel 1 set "PYCMD=py -3.12"
-if defined PYCMD exit /b 0
-py -3 -c "%CHK%" >nul 2>nul
-if not errorlevel 1 set "PYCMD=py -3"
-if defined PYCMD exit /b 0
-:find_python_path
-python -c "%CHK%" >nul 2>nul
-if not errorlevel 1 set "PYCMD=python"
-if defined PYCMD exit /b 0
+:echec_install
 echo.
-echo ERREUR : aucun Python 64 bits de python.org trouve sur ce poste.
-echo  - Refuses : Python du Microsoft Store, Python 32 bits, Python de
-echo    Spyder ou d'Anaconda.
-echo  - Installer Python 3.12 depuis https://www.python.org/downloads/windows/
-echo    "Windows installer 64-bit", cocher "Add python.exe to PATH",
-echo    puis relancer ce script.
-exit /b 1
-
-rem ---- Erreurs -----------------------------------------------------------
-:venv_error
-echo ERREUR : creation de l'environnement %VENV% impossible.
-goto end_error
-
-:pip_error
-echo.
-echo ERREUR pendant l'installation des paquets. Verifier la connexion
-echo internet ; derriere le proxy de l'ecole, definir HTTPS_PROXY avant
-echo de relancer, ou ajouter --proxy http://hote:port aux commandes pip.
-goto end_error
-
-:end_error
-echo.
+echo ERREUR : installation impossible. Verifier la connexion internet ;
+echo derriere le proxy de l'ecole, definir HTTPS_PROXY avant de relancer.
 pause
 exit /b 1
 
-:end
+:fin
 endlocal
 exit /b 0

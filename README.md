@@ -23,34 +23,37 @@ Choix du banc et erreurs :
 
 Le poste n'est lié à aucun banc : le même exe sert sur tous les PC, et les PC peuvent être échangés entre deux séries de TP.
 
-## Compiler l'exe (PC Windows connecté à internet)
+## Windows : compiler l'exe et le déployer
 
-1. Copier le dossier sur le PC, sans `venv_extenso\`, `build\` et `dist\`. Il faut le Python 3.12 64 bits de python.org (refusés : Microsoft Store, 32 bits, Anaconda/Spyder).
-2. Double-cliquer **`build_exe.bat`**. Au premier lancement, il crée `venv_extenso` et installe les dépendances.
-3. Option **4** : produit `dist\Extensometrie.exe`, un fichier unique, sans console. Les tests automatiques passent avant la compilation ; la compilation est annulée en cas d'échec.
-4. Copier `dist\Extensometrie.exe` sur les postes des bancs. **Python n'y est pas nécessaire, mais le driver NI-DAQmx l'est.** Aucune connexion internet n'est requise sur les postes.
+Le même script **`build_exe.bat`** sert dans Instab et dans Extensometrie ; seules ses 4 premières lignes diffèrent.
 
-Autres options du menu :
+1. Sur un PC Windows **connecté à internet** : télécharger l'archive du dépôt GitLab, la décompresser, puis double-cliquer sur `build_exe.bat`.
+2. **Au premier lancement**, le script installe Python 3.12 et les bibliothèques **dans le dossier** (sous-dossiers `outils\` et `.venv\`), sans rien toucher d'autre sur le PC. Cela prend quelques minutes, et il n'est pas nécessaire d'installer Python au préalable.
+3. Choisir **3** dans le menu. Les tests automatiques passent d'abord ; si l'un échoue, la compilation est annulée. Le script produit ensuite `dist\Extensometrie.exe`.
+4. Copier `dist\Extensometrie.exe` sur les postes des bancs. Sur ces postes, Python et internet sont inutiles ; seul le **driver NI-DAQmx** est requis.
 
 | Option | Rôle |
 |---|---|
-| 1 / 2 | Lancer sans compiler (acquisition réelle / simulation) |
-| 3 | Exe de test avec console, qui affiche les erreurs Python |
-| 5 | Exe en dossier `dist\Extensometrie\`, si l'antivirus supprime l'exe de l'option 4 |
-| 6 | Tests automatiques |
-| 7 | Réinstaller les dépendances |
+| 1 | Lancer l'application sans compiler (version enseignant) |
+| 2 | Lancer en simulation, sans matériel |
+| 3 | Compiler l'exe en fichier unique : `dist\Extensometrie.exe` |
+| 4 | Compiler l'exe en dossier `dist\Extensometrie\`, si l'antivirus supprime l'exe de l'option 3 |
+| 5 | Tests automatiques |
+| 6 | Afficher les modules NI vus par ce PC |
+| 7 | Réinstaller Python et les bibliothèques |
+
+L'exe est compilé en deux étapes : `Extensometrie_acquisition`, l'acquisition NI-DAQmx **sans Qt**, est embarqué dans `Extensometrie.exe`. Un seul fichier est donc livré. Voir « Architecture » pour la raison.
+
+## Sur Mac : simulation et tests
+
+- `bash lancer_mac.command` : lance l'application en simulation (NI-DAQmx n'existe pas sous macOS). Le premier lancement crée `.venv_mac`, qui n'installe que ce qui manque.
+- `bash lancer_mac.command --tests` : lance les tests automatiques.
 
 L'exe accepte `--simulation` (sans matériel) et `--banc <clé>` (banc présélectionné, pour les essais), par exemple `Extensometrie.exe --banc torsion_2.x`. Clés possibles : `flexion_645726`, `flexion_645730`, `torsion_1.x`, `torsion_2.x`.
 
-## Sur Mac (simulation, pour voir l'interface)
-
-- `bash lancer_mac.command` : lance l'application en simulation (NI-DAQmx n'existe pas sous macOS). Au premier lancement, crée `.venv_mac` et n'installe que ce qui manque (PySide6, numpy).
-- `bash lancer_mac.command --tests` : lance les tests automatiques (installe pytest et pytest-qt si besoin).
-- La simulation reproduit un chargement aller-retour sur 20 s : 0 → 100 N en flexion, 0 → 4 kg en torsion.
-
 ## Modifier ou ajouter un banc
 
-Tout est dans **`src/bancs.py`** : facteurs de jauge, S/N et étalonnage des cellules de force, voies, disposition des cartes, cadence, durées de moyenne et de tare. Pour un nouveau banc, il suffit d'ajouter une entrée dans `BANCS` : la liste et l'interface s'adaptent. Il faut ensuite relancer les tests (option 6) et recompiler (option 4).
+Tout est dans **`src/bancs.py`** : facteurs de jauge, S/N et étalonnage des cellules de force, voies, disposition des cartes, cadence, durées de moyenne et de tare. Pour un nouveau banc, il suffit d'ajouter une entrée dans `BANCS` : la liste et l'interface s'adaptent. Il faut ensuite relancer les tests (option 5) et recompiler (option 3).
 
 | Réglage | Flexion | Torsion |
 |---|---|---|
@@ -72,7 +75,7 @@ src/protocole.py          trames échangées par le tube (pickle + longueur)
 src/gui.py                interface PySide6
 src/main.py               point d'entrée de l'interface
 tests/                    tests pytest ; faux nidaqmx (fake_nidaqmx.py)
-build_exe.bat             compilation Windows (menu)
+build_exe.bat             Windows : installation, lancement, compilation, tests (menu)
 lancer_mac.command        simulation et tests sur Mac
 ```
 
@@ -92,7 +95,7 @@ Points repris des programmes précédents, validés sur les bancs :
 
 ## Tests
 
-`pytest` (option 6, ou `bash lancer_mac.command --tests`). Les tests tournent sans matériel ni driver, grâce à un faux `nidaqmx` qui reproduit les cas rencontrés sur les postes :
+`pytest` (option 5 de `build_exe.bat`, ou `bash lancer_mac.command --tests`). Les tests tournent sans matériel ni driver, grâce à un faux `nidaqmx` qui reproduit les cas rencontrés sur les postes :
 - in1266 en cDAQ2 ;
 - châssis fantôme ;
 - mauvais type de banc ;

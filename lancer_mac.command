@@ -1,10 +1,12 @@
 #!/bin/bash
-# Lance l'application sur Mac, en SIMULATION (NI-DAQmx n'existe pas sous macOS).
+# Extensometrie sur Mac, en SIMULATION (NI-DAQmx n'existe pas sous macOS).
 #   bash lancer_mac.command           -> application
 #   bash lancer_mac.command --tests   -> tests automatiques
+# Script identique dans Instab et Extensometrie (seule la ligne PAIRES diffère).
 # Premier lancement : crée .venv_mac, qui RÉUTILISE les bibliothèques déjà
 # installées dans le Python Homebrew (--system-site-packages) et n'installe
 # que celles qui manquent.
+PAIRES="PySide6:PySide6-Essentials numpy:numpy"
 cd "$(dirname "$0")" || exit 1
 if [ ! -x .venv_mac/bin/python ]; then
   PY=""
@@ -16,9 +18,8 @@ if [ ! -x .venv_mac/bin/python ]; then
   echo "Création de .venv_mac avec $PY (réutilise les bibliothèques existantes)..."
   "$PY" -m venv --system-site-packages .venv_mac || { read -r; exit 1; }
 fi
-paires="PySide6:PySide6-Essentials numpy:numpy"
-[ "$1" = "--tests" ] && paires="$paires pytest:pytest pytestqt:pytest-qt"
-for paire in $paires; do
+[ "$1" = "--tests" ] && PAIRES="$PAIRES pytest:pytest pytestqt:pytest-qt"
+for paire in $PAIRES; do
   mod=${paire%%:*}; pkg=${paire##*:}
   if ! .venv_mac/bin/python -c "import $mod" 2>/dev/null; then
     echo "Installation de $pkg (absent)..."
@@ -28,5 +29,5 @@ done
 if [ "$1" = "--tests" ]; then
   .venv_mac/bin/python -m pytest -q
 else
-  .venv_mac/bin/python src/main.py --simulation
+  .venv_mac/bin/python src/main.py --simulation "$@"
 fi
