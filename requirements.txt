@@ -1,0 +1,7 @@
+# Dépendances (installées par build_exe.bat dans venv_extenso)
+nidaqmx>=1.2,<2              # >= 1.2 : dépend de nitypes (cf. --copy-metadata du build)
+numpy>=1.26,<3
+PySide6-Essentials>=6.6,<7   # interface ; jamais dans le processus d'acquisition
+pyinstaller>=6.10,<7
+pytest>=8                    # tests (option 6 du menu)
+pytest-qt>=4.4

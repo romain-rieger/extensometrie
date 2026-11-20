@@ -1,0 +1,14 @@
+# Environnements Python (recréés par build_exe.bat / lancer_mac.command)
+venv_extenso/
+.venv_mac/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Compilation PyInstaller (exécutables joints aux Releases GitLab)
+build/
+dist/
+*.spec
+# Système
+.DS_Store
+._*
+Thumbs.db

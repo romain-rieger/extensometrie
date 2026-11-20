@@ -1,0 +1,7 @@
+# Les scripts Windows doivent garder des fins de ligne CRLF, les scripts Mac/Python des LF
+*.bat   text eol=crlf
+*.ps1   text eol=crlf
+*.command text eol=lf
+*.py    text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
