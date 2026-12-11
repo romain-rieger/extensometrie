@@ -104,7 +104,7 @@ class LanceurProcessus:
     @classmethod
     def commande(cls, cle, simulate):
         if getattr(sys, "frozen", False):
-            # dossier embarqué par build_exe.bat (--add-data)
+            # dossier embarqué par build_windows.bat (--add-data)
             cmd = [os.path.join(sys._MEIPASS, "Extensometrie_acquisition", cls.EXE)]
         else:
             cmd = [sys.executable, "-u",

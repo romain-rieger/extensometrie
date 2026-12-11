@@ -66,7 +66,7 @@ def describe_error(exc, full=False):
                 "site de National Instruments (l'exe ne l'embarque pas).")
     if isinstance(exc, ImportError):
         return (f"Module Python manquant ({exc.name or text}). "
-                "Recompiler l'exe avec build_exe.bat.")
+                "Recompiler l'exe avec build_windows.bat.")
     if isinstance(exc, MaterielIntrouvable):
         return text
     if code in DAQMX_HINTS:

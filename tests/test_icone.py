@@ -29,6 +29,6 @@ def test_chemin_ressource():
 
 
 def test_compilation_embarque_l_icone():
-    bat = open(os.path.join(SRC, "..", "build_exe.bat"), encoding="ascii").read()
+    bat = open(os.path.join(SRC, "..", "build_windows.bat"), encoding="ascii").read()
     assert '--icon "%BASE%src\\icone.ico"' in bat
     assert '--add-data "%BASE%src\\icone.png:."' in bat

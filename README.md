@@ -39,9 +39,9 @@ Le poste n'est lié à aucun banc : le même exe sert sur tous les PC, et les PC
 
 ## Windows : compiler l'exe et le déployer
 
-Le même script **`build_exe.bat`** sert dans Instab et dans Extensometrie ; seules ses 4 premières lignes diffèrent.
+Le même script **`build_windows.bat`** sert dans Instab et dans Extensometrie ; seules ses 4 premières lignes diffèrent. (Il s'appelait `build_exe.bat` jusqu'au 11/12/2026, et `run_simulation_mac.command` s'appelait `lancer_mac.command`.)
 
-1. Sur un PC Windows **connecté à internet** : télécharger l'archive du dépôt GitLab, la décompresser, puis double-cliquer sur `build_exe.bat`.
+1. Sur un PC Windows **connecté à internet** : télécharger l'archive du dépôt GitLab, la décompresser, puis double-cliquer sur `build_windows.bat`.
 2. **Au premier lancement**, le script installe Python 3.12 et les bibliothèques **dans le dossier** (sous-dossiers `outils\` et `.venv\`), sans rien toucher d'autre sur le PC. Cela prend quelques minutes, et il n'est pas nécessaire d'installer Python au préalable.
 3. Choisir **3** dans le menu. Les tests automatiques passent d'abord ; si l'un échoue, la compilation est annulée. Le script produit ensuite `dist\Extensometrie.exe`.
 4. Copier `dist\Extensometrie.exe` sur les postes des bancs. Sur ces postes, Python et internet sont inutiles ; seul le **driver NI-DAQmx** est requis.
@@ -60,8 +60,8 @@ L'exe est compilé en deux étapes : `Extensometrie_acquisition`, l'acquisition 
 
 ## Sur Mac : simulation et tests
 
-- `bash lancer_mac.command` : lance l'application en simulation (NI-DAQmx n'existe pas sous macOS). Le premier lancement crée `.venv_mac`, qui n'installe que ce qui manque.
-- `bash lancer_mac.command --tests` : lance les tests automatiques.
+- `bash run_simulation_mac.command` : lance l'application en simulation (NI-DAQmx n'existe pas sous macOS). Le premier lancement crée `.venv_mac`, qui n'installe que ce qui manque.
+- `bash run_simulation_mac.command --tests` : lance les tests automatiques.
 
 L'exe accepte `--simulation` (sans matériel) et `--banc <clé>` (banc présélectionné, pour les essais), par exemple `Extensometrie.exe --banc torsion_2.x`. Clés possibles : `flexion_645726`, `flexion_645730`, `torsion_1.x`, `torsion_2.x`.
 
@@ -92,13 +92,13 @@ src/icone.ico, icone.png  icône de l'exe (Bureau) et de la fenêtre / barre des
 src/ressources.py         chemin des ressources (sources ou exe compilé)
 docs/figures/             captures de l'interface (section « Interface utilisateur »)
 tests/                    tests pytest ; faux nidaqmx (fake_nidaqmx.py)
-build_exe.bat             Windows : installation, lancement, compilation, tests (menu)
-lancer_mac.command        simulation et tests sur Mac
+build_windows.bat         Windows : installation, lancement, compilation, tests (menu)
+run_simulation_mac.command simulation et tests sur Mac
 ```
 
 **Deux processus.** Sur les postes du TP, charger Qt et nidaqmx dans le même processus fait planter `DAQmxCreateTask` (« access violation reading 0x0 »). L'interface (PySide6) lance donc un programme d'acquisition séparé, **sans Qt**, et communique avec lui par un tube.
 
-`multiprocessing` ne suffit pas dans un exe : le hook PyInstaller de PySide6 importe `PySide6.QtCore` dans **tout** processus lancé depuis un exe qui contient PySide6. `build_exe.bat` compile donc d'abord le programme d'acquisition seul (`build\acq\Extensometrie_acquisition\`, sans PySide6). Il l'embarque ensuite dans `Extensometrie.exe`, qui le relance à chaque choix de banc. Un seul fichier est livré.
+`multiprocessing` ne suffit pas dans un exe : le hook PyInstaller de PySide6 importe `PySide6.QtCore` dans **tout** processus lancé depuis un exe qui contient PySide6. `build_windows.bat` compile donc d'abord le programme d'acquisition seul (`build\acq\Extensometrie_acquisition\`, sans PySide6). Il l'embarque ensuite dans `Extensometrie.exe`, qui le relance à chaque choix de banc. Un seul fichier est livré.
 
 Si le programme d'acquisition s'arrête brutalement (plantage du driver, par exemple), l'interface l'indique dans une boîte de message, avec les dernières lignes d'erreur.
 
@@ -112,7 +112,7 @@ Points repris des programmes précédents, validés sur les bancs :
 
 ## Tests
 
-`pytest` (option 5 de `build_exe.bat`, ou `bash lancer_mac.command --tests`). Les tests tournent sans matériel ni driver, grâce à un faux `nidaqmx` qui reproduit les cas rencontrés sur les postes :
+`pytest` (option 5 de `build_windows.bat`, ou `bash run_simulation_mac.command --tests`). Les tests tournent sans matériel ni driver, grâce à un faux `nidaqmx` qui reproduit les cas rencontrés sur les postes :
 - in1266 en cDAQ2 ;
 - châssis fantôme ;
 - mauvais type de banc ;

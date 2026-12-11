@@ -1,7 +1,7 @@
 #!/bin/bash
 # Extensometrie sur Mac, en SIMULATION (NI-DAQmx n'existe pas sous macOS).
-#   bash lancer_mac.command           -> application
-#   bash lancer_mac.command --tests   -> tests automatiques
+#   bash run_simulation_mac.command       -> application
+#   bash run_simulation_mac.command --tests -> tests automatiques
 # Script identique dans Instab et Extensometrie (seule la ligne PAIRES diffère).
 # Premier lancement : crée .venv_mac, qui RÉUTILISE les bibliothèques déjà
 # installées dans le Python Homebrew (--system-site-packages) et n'installe
