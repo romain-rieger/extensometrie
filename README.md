@@ -9,6 +9,20 @@ Une seule application, `Extensometrie.exe`, remplace les quatre exécutables `Fl
 | Torsion 1.x (bancs 1.1 et 1.2) | cDAQ-9170 + NI-9235 | 2 rosettes (J4–J6 en haut, J1–J3 en bas) | numéro du banc |
 | Torsion 2.x (bancs 2.1 et 2.2) | idem | idem | idem |
 
+## Interface utilisateur
+
+La fenêtre affiche le nom du banc, la liste de choix du banc, les afficheurs (déformations en µdef, et force en N pour la flexion), les boutons « Mise à zéro » et « Quitter », puis une ligne d'état et une ligne d'information sur le matériel (excitation, cadence, S/N ou facteurs de jauge).
+
+Captures réalisées en mode simulation (étiquette « SIMULATION ») : les valeurs affichées sont simulées.
+
+![Interface Extensometrie, banc de flexion](docs/figures/interface_flexion.png)
+
+*Banc de flexion, capteur de force S/N 645726 : jauges J1 (supérieure) et J2 (inférieure), rosette J3 (gauche), J4 (centrale), J5 (droite), force appliquée.*
+
+![Interface Extensometrie, banc de torsion](docs/figures/interface_torsion.png)
+
+*Banc de torsion 1.x : rosette supérieure (J4–J6) et rosette inférieure (J1–J3), trois grilles chacune.*
+
 ## Utilisation en salle
 
 1. Lancer `Extensometrie.exe`. Aucun banc n'est sélectionné : rien n'est acquis tant que l'étudiant n'a pas choisi.
@@ -76,6 +90,7 @@ src/gui.py                interface PySide6
 src/main.py               point d'entrée de l'interface
 src/icone.ico, icone.png  icône de l'exe (Bureau) et de la fenêtre / barre des tâches
 src/ressources.py         chemin des ressources (sources ou exe compilé)
+docs/figures/             captures de l'interface (section « Interface utilisateur »)
 tests/                    tests pytest ; faux nidaqmx (fake_nidaqmx.py)
 build_exe.bat             Windows : installation, lancement, compilation, tests (menu)
 lancer_mac.command        simulation et tests sur Mac
