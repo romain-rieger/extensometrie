@@ -41,7 +41,7 @@ Le poste n'est lié à aucun banc : le même exe sert sur tous les PC, et les PC
 
 Le même script **`build_windows.bat`** sert dans Instab et dans Extensometrie ; seules ses 4 premières lignes diffèrent. (Il s'appelait `build_exe.bat` jusqu'au 11/12/2026, et `run_simulation_mac.command` s'appelait `lancer_mac.command`.)
 
-1. Sur un PC Windows **connecté à internet** : télécharger l'archive du dépôt GitLab, la décompresser, puis double-cliquer sur `build_windows.bat`.
+1. Sur un PC Windows **connecté à internet** : télécharger l'archive du dépôt (https://github.com/romain-rieger/extensometrie : bouton « Code », puis « Download ZIP »), la décompresser, puis double-cliquer sur `build_windows.bat`.
 2. **Au premier lancement**, le script installe Python 3.12 et les bibliothèques **dans le dossier** (sous-dossiers `outils\` et `.venv\`), sans rien toucher d'autre sur le PC. Cela prend quelques minutes, et il n'est pas nécessaire d'installer Python au préalable.
 3. Choisir **3** dans le menu. Les tests automatiques passent d'abord ; si l'un échoue, la compilation est annulée. Le script produit ensuite `dist\Extensometrie.exe`.
 4. Copier `dist\Extensometrie.exe` sur les postes des bancs. Sur ces postes, Python et internet sont inutiles ; seul le **driver NI-DAQmx** est requis.
